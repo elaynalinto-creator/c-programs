@@ -1,0 +1,79 @@
+#include<stdio.h>
+#include<string.h>
+struct Booking
+{
+  int id;
+  char name[50];
+  char movie[50];
+  int tickets;
+  float total;
+  int status;
+};
+
+void displayMovies()
+{
+  printf("\n========== AVAILABLE MOVIES ==========\n");
+  printf("1. Avengers Civil War - Rs.150\n");
+  printf("2. X-Men              - Rs.120\n");
+  printf("3. Doomsday           - Rs.180\n");
+  printf("=========================================\n");
+}
+
+void bookTickets()
+{
+  struct Booking b;
+  int choice;
+  float price;
+  FILE *fp;
+
+  displayMovies();
+
+  printf("\nEnter Customer Name: ");
+  scanf(" %[^\n]", b.name);
+
+  printf("Enter Movie ID: ");
+  scanf("%d", &choice);
+
+  if(choice == 1)
+  {
+    strcpy(b.movie, "Avengers Civil War");
+    price = 150;
+  }
+  else if(choice == 2)
+  {
+    strcpy(b.movie, "X-Men");
+    price = 120;
+  }
+  else if(choice == 3)
+  {
+    strcpy(b.movie, "Doomsday");
+    price = 180;
+  }
+  else
+  {
+   printf("Invalid Movie ID!\n");
+   return;
+  }
+  printf("Enter Number Of Tickets: ");
+  scanf("%d", &b.tickets");
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
