@@ -57,6 +57,176 @@ void bookTickets()
   printf("Enter Number Of Tickets: ");
   scanf("%d", &b.tickets");
 
+if(b.tickets <= 0)
+ {
+ printf("Invalid Ticket Count!\n");
+ return;
+ }
+ b.total = b.tickets * price;
+ b.status = 1;
+ fp = fopen("booking.dat", "ab+");
+ if(fp == NULL)
+ {
+ printf("File Error!\n");
+ return;
+ }
+ rewind(fp);
+ b.id = 100;
+ struct Booking temp;
+ while(fread(&temp, sizeof(temp), 1, fp) == 1)
+ {
+ if(temp.id >= b.id)
+ b.id = temp.id + 1;
+ }
+ fwrite(&b, sizeof(b), 1, fp);
+ fclose(fp);
+ printf("\nBooking Successful!\n");
+ printf("Booking ID: %d\n", b.id);
+ printf("Customer Name: %s\n", b.name);
+ printf("Movie: %s\n", b.movie);
+ printf("Tickets: %d\n", b.tickets);
+ printf("Total Amount: Rs.%.2f\n", b.total); }
+void calculatePrice() {
+ int choice, tickets;
+ float price, total;
+ printf("\nEnter Movie ID (1-3): ");
+ scanf("%d", &choice);
+ if(choice == 1)
+ price = 150;
+ else if(choice == 2)
+ price = 120;
+ else if(choice == 3)
+ price = 180;
+ else
+ {
+ printf("Invalid Movie ID!\n");
+ return;
+ }
+ printf("Enter Number of Tickets: ");
+ scanf("%d", &tickets);
+ if(tickets <= 0)
+ {
+ printf("Invalid Ticket Count!\n");
+ return;
+ }
+ total = price * tickets;
+ printf("\nTicket Price: Rs.%.2f\n", price);
+ printf("Number of Tickets: %d\n", tickets);
+ printf("Total Amount: Rs.%.2f\n", total); }
+void viewBookings() {
+ struct Booking b;
+ FILE *fp;
+ fp = fopen("booking.dat", "rb");
+ if(fp == NULL)
+ {
+ printf("\nNo Booking Records Found!\n");
+ return;
+ }
+ printf("\n========== BOOKING DETAILS ==========\n");
+while(fread(&b, sizeof(b), 1, fp) == 1)
+ {
+ if(b.status == 1)
+ {
+ printf("\nBooking ID: %d\n", b.id);
+ printf("Customer: %s\n", b.name);
+ printf("Movie: %s\n", b.movie);
+ printf("Tickets: %d\n", b.tickets);
+ printf("Total: Rs.%.2f\n", b.total);
+ printf("------------------------------------\n");
+ }
+ }
+ fclose(fp);
+}
+void cancelBooking()
+{
+ struct Booking b;
+ int id, found = 0;
+ FILE *fp;
+ fp = fopen("booking.dat", "rb+");
+ if(fp == NULL)
+ {
+ printf("\nNo Booking Records Found!\n");
+ return;
+ }
+ printf("\nEnter Booking ID: ");
+ scanf("%d", &id);
+ while(fread(&b, sizeof(b), 1, fp) == 1)
+ {
+ if(b.id == id && b.status == 1)
+ {
+ found = 1;
+ printf("\nBooking Found!\n");
+ printf("Customer: %s\n", b.name);
+ printf("Movie: %s\n", b.movie);
+ printf("Tickets: %d\n", b.tickets);
+ printf("Amount: Rs.%.2f\n", b.total);
+ int choice;
+ printf("\nAre you sure you want to cancel?\n");
+ printf("1. Yes\n");
+ printf("2. No\n");
+ printf("Enter Choice: ");
+ scanf("%d", &choice);
+ if(choice == 1)
+ {
+ b.status = 0;
+ fseek(fp, -(long)sizeof(b), SEEK_CUR);
+ fwrite(&b, sizeof(b), 1, fp);
+ printf("\nBooking Cancelled Successfully!\n");
+ }
+ else
+ {
+ printf("\nCancellation Aborted!\n");
+ }
+ break;
+ }
+ }
+ if(found == 0)
+ printf("\nBooking Not Found!\n");
+ fclose(fp);
+}
+int main()
+{
+ int choice;
+ do
+ {
+ printf("\n====================================\n");
+ printf(" MOVIE TICKET BOOKING SYSTEM\n");
+ printf("====================================\n");
+ printf("1. Display Movie Details\n");
+ printf("2. Book Tickets\n");
+ printf("3. Calculate Ticket Price\n");
+ printf("4. View Booking Details\n");
+ printf("5. Cancel Booking\n");
+ printf("6. Exit\n");
+ printf("\nEnter Your Choice: ");
+ scanf("%d", &choice);
+switch(choice)
+ {
+ case 1:
+ displayMovies();
+ break;
+ case 2:
+ bookTickets();
+ break;
+ case 3:
+ calculatePrice();
+ break;
+ case 4:
+ viewBookings();
+ break;
+ case 5:
+ cancelBooking();
+ break;
+ case 6:
+ printf("\nThank You! Visit Again!\n");
+ break;
+ default:
+ printf("\nInvalid Choice! Try Again.\n");
+ }
+ } while(choice != 6);
+ return 0;
+}
+
 
 
 
