@@ -55,7 +55,7 @@ void bookTickets()
    return;
   }
   printf("Enter Number Of Tickets: ");
-  scanf("%d", &b.tickets");
+  scanf("%d", &b.tickets);
 
 if(b.tickets <= 0)
  {
@@ -85,7 +85,8 @@ if(b.tickets <= 0)
  printf("Customer Name: %s\n", b.name);
  printf("Movie: %s\n", b.movie);
  printf("Tickets: %d\n", b.tickets);
- printf("Total Amount: Rs.%.2f\n", b.total); }
+ printf("Total Amount: Rs.%.2f\n", b.total);
+}
 void calculatePrice() {
  int choice, tickets;
  float price, total;
