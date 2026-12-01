@@ -1,0 +1,116 @@
+#include <stdio.h>
+
+struct Employee {
+    int id;
+    char name[30];
+    char desig[20];
+    float basic, hra, da;
+    float gross, pf, tax, net;
+};
+
+void calc(struct Employee *e) {
+    e->hra = 0.20 * e->basic;
+    e->da = 0.10 * e->basic;
+    e->gross = e->basic + e->hra + e->da;
+    e->pf = 0.12 * e->basic;
+    e->tax = e->gross > 50000 ? 0.05 * e->gross : 0;
+    e->net = e->gross - e->pf - e->tax;
+}
+
+void slip(struct Employee *e) {
+    printf("\n----- SALARY SLIP -----\n");
+    printf("ID: %d Name: %s\n", e->id, e->name);
+    printf("Designation: %s\n", e->desig);
+    printf("Basic: %.2f HRA: %.2f\n", e->basic, e->hra);
+    printf("DA: %.2f Gross: %.2f\n", e->da, e->gross);
+    printf("PF: %.2f Tax: %.2f\n", e->pf, e->tax);
+    printf("Net salary: %.2f\n", e->net);
+}
+
+void addEmp() {
+    struct Employee e;
+    FILE *fp = fopen("employees.dat", "ab");
+    printf("ID: "); scanf("%d", &e.id);
+    printf("Name: "); scanf(" %29[^\n]", e.name);
+    printf("Designation: "); scanf(" %19[^\n]", e.desig);
+    printf("Basic salary: "); scanf("%f", &e.basic);
+    calc(&e);
+    fwrite(&e, sizeof(e), 1, fp);
+    fclose(fp);
+}
+
+void viewAll() {
+    struct Employee e;
+    FILE *fp = fopen("employees.dat", "rb");
+    if (!fp) { printf("No records\n"); return; }
+    while (fread(&e, sizeof(e), 1, fp))
+        printf("%d %s %s %.2f\n", e.id, e.name, e.desig, e.net);
+    fclose(fp);
+}
+
+void searchEmp() {
+    struct Employee e; int id, found = 0;
+    FILE *fp = fopen("employees.dat", "rb");
+    printf("Enter ID: "); scanf("%d", &id);
+    while (fp && fread(&e, sizeof(e), 1, fp))
+        if (e.id == id) { found = 1; slip(&e); break; }
+    if (!found) printf("Not found\n");
+    if (fp) fclose(fp);
+}
+
+void report() {
+    struct Employee e; float total = 0; int n = 0;
+    FILE *fp = fopen("employees.dat", "rb");
+    while (fp && fread(&e, sizeof(e), 1, fp)) {
+        total += e.net; n++;
+    }
+    if (fp) fclose(fp);
+    printf("Employees: %d Total payroll: %.2f\n", n, total);
+}
+
+void updateEmp() {
+    struct Employee e; int id;
+    FILE *fp = fopen("employees.dat", "rb+");
+    printf("Enter ID: "); scanf("%d", &id);
+    while (fp && fread(&e, sizeof(e), 1, fp))
+        if (e.id == id) {
+            printf("New basic: "); scanf("%f", &e.basic);
+            calc(&e);
+            fseek(fp, -(long)sizeof(e), SEEK_CUR);
+            fwrite(&e, sizeof(e), 1, fp);
+            break;
+        }
+    if (fp) fclose(fp);
+}
+
+void deleteEmp() {
+    struct Employee e; int id;
+    FILE *fp = fopen("employees.dat", "rb");
+    FILE *tmp = fopen("temp.dat", "wb");
+    printf("Enter ID: "); scanf("%d", &id);
+    while (fp && fread(&e, sizeof(e), 1, fp))
+        if (e.id != id) fwrite(&e, sizeof(e), 1, tmp);
+    if (fp) fclose(fp);
+    fclose(tmp);
+    remove("employees.dat");
+    rename("temp.dat", "employees.dat");
+}
+
+int main() {
+    int ch;
+    do {
+        printf("\n===== MAIN MENU =====\n");
+        printf("1 Add 2 View 3 Search 4 Update\n");
+        printf("5 Delete 6 Report 7 Exit\nChoice: ");
+        scanf("%d", &ch);
+        switch (ch) {
+            case 1: addEmp(); break;
+            case 2: viewAll(); break;
+            case 3: searchEmp(); break;
+            case 4: updateEmp(); break;
+            case 5: deleteEmp(); break;
+            case 6: report(); break;
+        }
+    } while (ch != 7);
+    return 0;
+}
