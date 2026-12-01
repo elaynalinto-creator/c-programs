@@ -1,0 +1,278 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define FILENAME "inventory.dat"
+#define NAME_LENGTH 50
+#define LOW_STOCK_THRESHOLD 10
+
+typedef struct {
+    int id;
+    char name[NAME_LENGTH];
+    float price;
+    int quantity;
+} Product;
+
+/* Read and validate an integer from the user. */
+int readInt(const char *prompt, int *value) {
+    char line[100], extra;
+    long number;
+    char *end;
+
+    printf("%s", prompt);
+    if (fgets(line, sizeof(line), stdin) == NULL) return 0;
+    number = strtol(line, &end, 10);
+    if (end == line || (*end != '\n' && *end != '\0')) return 0;
+    /* Reject values outside the range of int. */
+    if (number < -2147483647L - 1L || number > 2147483647L) return 0;
+    (void)extra;
+    *value = (int)number;
+    return 1;
+}
+
+/* Read and validate a price. */
+int readPrice(const char *prompt, float *value) {
+    char line[100], *end;
+    float number;
+
+    printf("%s", prompt);
+    if (fgets(line, sizeof(line), stdin) == NULL) return 0;
+    number = strtof(line, &end);
+    if (end == line || (*end != '\n' && *end != '\0')) return 0;
+    if (number < 0.0f) return 0;
+    *value = number;
+    return 1;
+}
+
+/* Read a product name; spaces are allowed. */
+int readName(char name[NAME_LENGTH]) {
+    size_t length;
+    printf("Enter Product Name: ");
+    if (fgets(name, NAME_LENGTH, stdin) == NULL) return 0;
+    length = strlen(name);
+    if (length > 0 && name[length - 1] == '\n') {
+        name[length - 1] = '\0';
+    } else {
+        int ch;
+        while ((ch = getchar()) != '\n' && ch != EOF) { }
+    }
+    return name[0] != '\0';
+}
+
+int productIdExists(int id) {
+    FILE *fp = fopen(FILENAME, "rb");
+    Product item;
+
+    if (fp == NULL) return 0;
+    while (fread(&item, sizeof(Product), 1, fp) == 1) {
+        if (item.id == id) {
+            fclose(fp);
+            return 1;
+        }
+    }
+    fclose(fp);
+    return 0;
+}
+
+void addProduct(void) {
+    Product item;
+    FILE *fp;
+
+    if (!readInt("Enter Product ID: ", &item.id) || item.id <= 0) {
+        printf("Invalid product ID. Enter a positive whole number.\n");
+        return;
+    }
+    if (productIdExists(item.id)) {
+        printf("Product ID already exists!\n");
+        return;
+    }
+    if (!readName(item.name)) {
+        printf("Product name cannot be empty.\n");
+        return;
+    }
+    if (!readPrice("Enter Product Price: ", &item.price)) {
+        printf("Invalid price. Enter a non-negative number.\n");
+        return;
+    }
+    if (!readInt("Enter Product Quantity: ", &item.quantity) || item.quantity < 0) {
+        printf("Invalid quantity. Enter a non-negative whole number.\n");
+        return;
+    }
+
+    fp = fopen(FILENAME, "ab");
+    if (fp == NULL) {
+        perror("Unable to open inventory file");
+        return;
+    }
+    if (fwrite(&item, sizeof(Product), 1, fp) != 1) {
+        printf("Error saving product.\n");
+    } else {
+        printf("Product added successfully!\n");
+    }
+    fclose(fp);
+}
+
+void displayProducts(void) {
+    Product item;
+    FILE *fp = fopen(FILENAME, "rb");
+    int count = 0;
+
+    if (fp == NULL) {
+        printf("No inventory records found yet.\n");
+        return;
+    }
+    printf("\n%-8s %-25s %12s %10s\n", "ID", "Product Name", "Price", "Quantity");
+    printf("---------------------------------------------------------------\n");
+    while (fread(&item, sizeof(Product), 1, fp) == 1) {
+        printf("%-8d %-25s %12.2f %10d\n",
+               item.id, item.name, item.price, item.quantity);
+        count++;
+    }
+    if (count == 0) printf("No products available.\n");
+    if (ferror(fp)) printf("An error occurred while reading the inventory file.\n");
+    fclose(fp);
+}
+
+void searchProduct(void) {
+    Product item;
+    FILE *fp;
+    int searchID, found = 0;
+
+    if (!readInt("Enter Product ID to search: ", &searchID)) {
+        printf("Invalid product ID.\n");
+        return;
+    }
+    fp = fopen(FILENAME, "rb");
+    if (fp == NULL) {
+        printf("No inventory records found yet.\n");
+        return;
+    }
+    while (fread(&item, sizeof(Product), 1, fp) == 1) {
+        if (item.id == searchID) {
+            printf("\nProduct found!\nID: %d\nName: %s\nPrice: %.2f\nQuantity: %d\n",
+                   item.id, item.name, item.price, item.quantity);
+            found = 1;
+            break;
+        }
+    }
+    if (!found) printf("Product not found.\n");
+    fclose(fp);
+}
+
+void updateStock(void) {
+    Product item;
+    FILE *fp;
+    int id, newQuantity;
+    long position;
+
+    if (!readInt("Enter Product ID: ", &id)) {
+        printf("Invalid product ID.\n");
+        return;
+    }
+    fp = fopen(FILENAME, "r+b");
+    if (fp == NULL) {
+        printf("No inventory records found yet.\n");
+        return;
+    }
+    while ((position = ftell(fp)) >= 0 && fread(&item, sizeof(Product), 1, fp) == 1) {
+        if (item.id == id) {
+            printf("Current Quantity: %d\n", item.quantity);
+            if (!readInt("Enter New Quantity: ", &newQuantity) || newQuantity < 0) {
+                printf("Invalid quantity. Quantity cannot be negative.\n");
+                fclose(fp);
+                return;
+            }
+            item.quantity = newQuantity;
+            if (fseek(fp, position, SEEK_SET) != 0 ||
+                fwrite(&item, sizeof(Product), 1, fp) != 1) {
+                printf("Error updating stock.\n");
+            } else {
+                printf("Stock quantity updated successfully!\n");
+            }
+            fclose(fp);
+            return;
+        }
+    }
+    printf("Product not found.\n");
+    fclose(fp);
+}
+
+void calculateStockValue(void) {
+    Product item;
+    FILE *fp = fopen(FILENAME, "rb");
+    double totalValue = 0.0;
+    int count = 0;
+
+    if (fp == NULL) {
+        printf("No inventory records found yet.\n");
+        return;
+    }
+    printf("\n%-8s %-25s %12s %10s %14s\n",
+           "ID", "Product Name", "Price", "Quantity", "Item Value");
+    printf("--------------------------------------------------------------------------\n");
+    while (fread(&item, sizeof(Product), 1, fp) == 1) {
+        double itemValue = (double)item.price * item.quantity;
+        printf("%-8d %-25s %12.2f %10d %14.2f\n",
+               item.id, item.name, item.price, item.quantity, itemValue);
+        totalValue += itemValue;
+        count++;
+    }
+    if (count == 0) printf("No products available.\n");
+    else printf("\nTotal Inventory Value: %.2f\n", totalValue);
+    fclose(fp);
+}
+
+void stockReport(void) {
+    Product item;
+    FILE *fp = fopen(FILENAME, "rb");
+    int totalProducts = 0, lowStockCount = 0;
+
+    if (fp == NULL) {
+        printf("No inventory records found yet.\n");
+        return;
+    }
+    printf("\n%-8s %-25s %10s %-12s\n", "ID", "Product Name", "Quantity", "Status");
+    printf("---------------------------------------------------------------\n");
+    while (fread(&item, sizeof(Product), 1, fp) == 1) {
+        const char *status = item.quantity <= LOW_STOCK_THRESHOLD ? "LOW STOCK" : "AVAILABLE";
+        printf("%-8d %-25s %10d %-12s\n", item.id, item.name, item.quantity, status);
+        if (item.quantity <= LOW_STOCK_THRESHOLD) lowStockCount++;
+        totalProducts++;
+    }
+    printf("\nTotal Products: %d\n", totalProducts);
+    printf("Low-Stock Products (quantity <= %d): %d\n", LOW_STOCK_THRESHOLD, lowStockCount);
+    fclose(fp);
+}
+
+int main(void) {
+    int choice;
+
+    do {
+        printf("\n========== INVENTORY MANAGEMENT SYSTEM ==========\n");
+        printf("1. Add Product\n");
+        printf("2. Display All Products / View Stock\n");
+        printf("3. Search Product\n");
+        printf("4. Update Stock Quantity\n");
+        printf("5. Calculate Stock Value\n");
+        printf("6. Stock Report\n");
+        printf("7. Exit\n");
+
+        if (!readInt("Enter your choice: ", &choice)) {
+            printf("Invalid input. Please enter a menu number.\n");
+            continue;
+        }
+
+        switch (choice) {
+            case 1: addProduct(); break;
+            case 2: displayProducts(); break;
+            case 3: searchProduct(); break;
+            case 4: updateStock(); break;
+            case 5: calculateStockValue(); break;
+            case 6: stockReport(); break;
+            case 7: printf("Thank you for using the Inventory Management System!\n"); break;
+            default: printf("Invalid choice. Please select 1 to 7.\n");
+        }
+    } while (choice != 7);
+
+    return 0;
+}
